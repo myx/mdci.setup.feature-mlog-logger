@@ -1,0 +1,16 @@
+#!/usr/bin/env bash
+
+COLLECTORS_DIR="/usr/local/etc/fluent-bit/collectors"
+
+if [ ! -d "${COLLECTORS_DIR}" ]; then
+	exit 0
+fi
+
+for SCRIPT in "${COLLECTORS_DIR}"/*.sh; do
+	[ -e "${SCRIPT}" ] || continue
+
+	if [ -s "${SCRIPT}" ] && [ -x "${SCRIPT}" ]; then
+		echo "Executing: $(basename "${SCRIPT}")"
+		timeout -k 20s 15s "${SCRIPT}"
+	fi
+done

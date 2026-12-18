@@ -1,0 +1,97 @@
+#!/bin/sh
+# Zabbix JSON to Prometheus Text Exposition Format Converter
+
+
+# Configuration paths
+OUTPUT_DIR="/var/tmp/fluentbit_metrics"
+
+if [ -z "$1" ]; then
+    echo "ERROR: first arg should be job name!" >&2
+    exit 1
+fi
+
+APP_JOB="${1}"
+PREFIX="${2:-$1}"
+
+OUTPUT_PROM="${OUTPUT_DIR}/${APP_JOB}.prom"
+TMP_PROM="${OUTPUT_PROM}.tmp"
+
+if [ -t 0 ]; then
+    echo "ERROR: pipe input!" >&2
+    exit 1
+fi
+
+cat - | awk -v prefix="$PREFIX" -v app_job="$APP_JOB" -F'"' '
+  /:/ {
+    # Extract raw key and value string boundaries
+    raw_key = $2;
+    val = $4;
+
+    # Fallback to handle unquoted numbers (like trailing gauge integers)
+    if (val == "") {
+        val = $3;
+        gsub(/[^0-9.-]/, "", val);
+    }
+
+    # Mirror token structural validation splits
+    n = split(raw_key, parts, ".");
+    if (n < 2) next;
+
+    subtype = parts[n];       # total, counter, value, current, etc.
+    data_type = parts[n-1];     # string, date, integer, float, decimal
+
+    # Assemble structured base metric identifier names
+    base_name = "";
+    for (i = 1; i <= n-2; i++) {
+        base_name = (base_name == "") ? parts[i] : base_name "_" parts[i];
+    }
+    if (base_name == "") { base_name = parts; }
+
+    # Sanitize key metadata formatting patterns
+    gsub(/[^a-zA-Z0-9_]/, "_", base_name);
+
+    # ----------------------------------------------------
+    # Case Group A: Strings & Dates -> Store as Metadata Labels
+    # ----------------------------------------------------
+    if (data_type == "string" || data_type == "date") {
+        next;
+        # Escape quotes inside strings for safety in Prometheus labels
+        gsub(/"/, "\\\"", val);
+        labels_str = labels_str sprintf("%s=\"%s\", ", base_name, val);
+        next;
+    }
+
+    # ----------------------------------------------------
+    # Case Group B: Numbers -> Keep as Numeric Metrics
+    # ----------------------------------------------------
+    metric_name = prefix "_" base_name;
+    metric_type = (subtype == "counter" || subtype == "total") ? "counter" : "gauge";
+
+    # Commit variables into array memory map stores
+    metric_help[metric_name] = "Parsed from Zabbix data source stream (" data_type " " subtype ")";
+    metric_kind[metric_name] = metric_type;
+    metric_val[metric_name]  = val;
+  }
+
+  END {
+    # 1. Output the Informational Labels block if strings/dates exist
+    if (labels_str != "") {
+        # Append the explicit application job label
+        labels_str = labels_str "job=\"" app_job "\"";
+
+        print "# HELP " prefix "_info Structural application string and metadata metadata";
+        print "# TYPE " prefix "_info gauge";
+        print prefix "_info{" labels_str "} 1\n";
+    }
+
+    # 2. Output all numeric metrics with explicit inline job label tracking
+    for (m in metric_val) {
+        print "# HELP " m " " metric_help[m];
+        print "# TYPE " m " " metric_kind[m];
+        print m "{job=\"" app_job "\"} " metric_val[m] "\n";
+    }
+  }
+' > "$TMP_PROM"
+
+mkdir -p "$OUTPUT_DIR"
+mv "$TMP_PROM" "$OUTPUT_PROM"

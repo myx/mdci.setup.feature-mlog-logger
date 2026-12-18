@@ -1,0 +1,19 @@
+multiline_parsers:
+  - name: fluent-bit-log-multiline
+    type: regex
+    flush_timeout: 1000
+    rules:
+      - state: start_state
+        regex: '^\[\d{4}\/\d{2}\/\d{2} \d{2}:\d{2}:\d{2}(?:\.\d{3})?\]'
+        next_state: cont_state
+      - state: cont_state
+        regex: '^(\s+|#)'
+        next_state: cont_state
+
+parsers:
+  - name: fluent-bit-log
+    format: regex
+    time_key: date
+    time_format: "%Y/%m/%d %H:%M:%S.%L"
+    time_strict: false
+    regex: '(?m)^\[(?<date>\d{4}\/\d{2}\/\d{2} \d{2}:\d{2}:\d{2}(?:\.\d{3})?)\]\s+\[\s*(?<level>\w+)\s*\](?:\s+\[(?<component>[^\]]+)\])?\s+(?<message>.*)$'

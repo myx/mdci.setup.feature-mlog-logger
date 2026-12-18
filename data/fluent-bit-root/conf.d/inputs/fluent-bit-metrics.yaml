@@ -1,0 +1,10 @@
+## Doesn't work well
+# pipeline:
+#   inputs:
+#     - name: fluentbit_metrics
+#       tag: metrics.fluentbit
+#       scrape_interval: 15s
+#       processors:
+#         metrics:
+#           - name: labels
+#             upsert: job fluentbit

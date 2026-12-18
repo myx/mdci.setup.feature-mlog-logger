@@ -1,0 +1,12 @@
+Name: setup.feature-fluent-bit
+Provides: \
+	cloud.all/fluent-bit.feature \
+	\
+	image-install:exec-update-before:host/install/common-fluent-bit.install.txt \
+	\
+	image-prepare:sync-source-files:.:data/fluent-bit-root:fluent-bit \
+	image-prepare:sync-source-files:**:data/fluent-bit-collectors:fluent-bit/collectors \
+	image-prepare:sync-source-files:**:data/fluent-bit-parsers:fluent-bit/conf.d/parsers \
+	image-prepare:sync-source-files:**:data/fluent-bit:fluent-bit/conf.d/inputs \
+	image-install:deploy-sync-files:fluent-bit:/usr/local/mdci-files/fluent-bit \
+	\

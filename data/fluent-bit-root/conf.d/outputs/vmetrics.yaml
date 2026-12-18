@@ -1,0 +1,21 @@
+pipeline:
+  outputs:
+    - name: prometheus_remote_write
+      match: metrics.*
+      host: ${VMETRICS_HOST}
+      port: 443
+      uri: /api/v1/write
+      tls: on
+      tls.verify: on
+      compression: snappy
+      http_user: ${VMETRICS_USERNAME}
+      http_passwd: ${VMETRICS_PASSWORD}
+      workers: 2
+      retry_limit: 5
+      storage.total_limit_size: 1G
+      net.dns.prefer_ipv4: true
+      net.keepalive: on
+      net.keepalive_idle_timeout: 15
+      add_label:
+        - instance ${SHORT_HOSTNAME}
+        - os ${OS_NAME}
