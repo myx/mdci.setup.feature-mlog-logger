@@ -1,0 +1,49 @@
+#!/bin/sh
+
+# PROVIDE: mdci-fluent-bit
+# REQUIRE: DAEMON FILESYSTEMS
+# BEFORE: LOGIN
+# KEYWORD: shutdown
+
+# Add the following lines to /etc/rc.conf to enable fluent-bit:
+#
+# mdci_fluent_bit_enable (bool):     Set to YES to enable fluent-bit
+#                               Default: NO
+# mdci_fluent_bit_config (str):      config files to use
+#                               Default: /usr/local/etc/fluent-bit/fluent-bit.conf
+# mdci_fluent_bit_flags (str):       Extra flags passed to fluent-bit
+# mdci_fluent_bit_user (str):        Default run as user nobody
+# mdci_fluent_bit_group (str):       Default run as group nogroup
+
+. /etc/rc.subr
+
+name="mdci_fluent_bit"
+rcvar=${name}_enable
+load_rc_config $name
+
+: ${mdci_fluent_bit_enable:="NO"}
+: ${mdci_fluent_bit_user:="nobody"}
+: ${mdci_fluent_bit_group:="nogroup"}
+: ${mdci_fluent_bit_config:="/usr/local/etc/fluent-bit/fluent-bit.conf"}
+
+pidfile=/var/run/fluent_bit.pid
+command="/usr/sbin/daemon"
+command_args="-f -r -H -P ${pidfile} -o /var/log/fluent_bit/fluent_bit.log -- /usr/local/bin/fluent-bit --quiet --config ${mdci_fluent_bit_config} ${mdci_fluent_bit_flags}"
+
+start_precmd="${name}_startprecmd"
+stop_postcmd="${name}_stoppostcmd"
+
+mdci_fluent_bit_startprecmd()
+{
+        install -o ${mdci_fluent_bit_user} -g ${mdci_fluent_bit_group} -d /var/log/fluent_bit
+        if [ ! -e ${pidfile} ]; then
+                install -m 0600 -o ${mdci_fluent_bit_user} -g ${mdci_fluent_bit_group} /dev/null ${pidfile}
+        fi
+}
+
+mdci_fluent_bit_stoppostcmd()
+{
+        rm -f ${pidfile}
+}
+
+run_rc_command "$1"

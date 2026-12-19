@@ -14,7 +14,7 @@ Each file is a script named `*.sh` that writes Prometheus textfile into
 `conf.d/inputs/prometheus_textfile.yaml` scrapes that directory every 15 seconds under
 the tag `metrics.local_files`. The metrics output then ships it to `${VMETRICS_HOST}`.
 
-The runner is `data/os-commands/ndm-fluent-bit-collector`. It calls every `*.sh` file in
+The runner is `data/os-commands/mdci-fluent-bit-collector`. It calls every `*.sh` file in
 the directory that is both non-empty and executable, and kills one that runs past 15
 seconds. That limit is not configurable, so a collector needing longer does its own
 scheduling inside the script.
@@ -22,12 +22,12 @@ scheduling inside the script.
 Give the script its execute bit in the tree. Nothing in this feature sets one, and a file
 without it is skipped with no message.
 
-`data/cron.d/ndm-fluent-bit-collector` invokes the runner once a minute, by the bare name
-`ndm-fluent-bit-collector`, through `/usr/local/sbin/ndm-lockfile`. The floor stages both
+`data/cron.d/mdci-fluent-bit-collector` invokes the runner once a minute, by the bare name
+`mdci-fluent-bit-collector`, through `/usr/local/sbin/mdci-lockfile`. The floor stages both
 `data/os-commands` and `data/cron.d` into `/usr/local/sbin` and `/usr/local/etc/cron.d`.
 No line of this project's own does that, and `MAGIC.md` records the staging.
 
-The feature carries `data/os-commands/ndm-lockfile`, so the cron entry can run
+The feature carries `data/os-commands/mdci-lockfile`, so the cron entry can run
 without an external lockfile provider.
 
 ## Why it is separate from its siblings

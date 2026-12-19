@@ -12,10 +12,10 @@ LOCKFILE_TIMEOUT="${LOCKFILE_TIMEOUT:-0}"
 
 case "$(uname -s)" in
 	FreeBSD)
-		/usr/bin/lockf -t "${LOCKFILE_TIMEOUT}" "/tmp/ndm-lockfile-${LOCKNAME}" "$@"
+		/usr/bin/lockf -t "${LOCKFILE_TIMEOUT}" "/tmp/mdci-lockfile-${LOCKNAME}" "$@"
 	;;
 	Linux)
-		/usr/bin/flock -w "${LOCKFILE_TIMEOUT}" --conflict-exit-code 75 "/tmp/ndm-lockfile-${LOCKNAME}" "$@"
+		/usr/bin/flock -w "${LOCKFILE_TIMEOUT}" --conflict-exit-code 75 "/tmp/mdci-lockfile-${LOCKNAME}" "$@"
 	;;
 	*)
 		echo "ERROR: Unknown OS: $0 '$(uname -s)' {FreeBSD/Linux expected}" >&2

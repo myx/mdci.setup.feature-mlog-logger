@@ -1,0 +1,4 @@
+SHELL=/bin/sh
+PATH=/sbin:/bin:/usr/sbin:/usr/bin:/usr/local/sbin:/usr/local/bin
+
+*/1 * * * * root /usr/local/sbin/mdci-lockfile mdci-fluent-bit-collector-cron mdci-fluent-bit-collector > /tmp/mdci-fluent-bit-collector-cron.log 2>&1

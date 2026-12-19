@@ -48,11 +48,11 @@ installFreeBSD() {
 	service fluent-bit onestop || true
 	sysrc -xi fluent_bit_enable fluent_bit_user fluent_bit_group fluent_bit_config fluent_bit_env_file fluent_bit_env || true
 
-	sysrc ndm_fluent_bit_enable="${FLUENTBIT_ENABLE:-YES}"
-	sysrc ndm_fluent_bit_user="root"
-	sysrc ndm_fluent_bit_group="wheel"
-	sysrc ndm_fluent_bit_config="/usr/local/etc/fluent-bit/fluent-bit.yaml"
-	sysrc ndm_fluent_bit_env_file="/usr/local/etc/fluent-bit.env"
+	sysrc mdci_fluent_bit_enable="${FLUENTBIT_ENABLE:-YES}"
+	sysrc mdci_fluent_bit_user="root"
+	sysrc mdci_fluent_bit_group="wheel"
+	sysrc mdci_fluent_bit_config="/usr/local/etc/fluent-bit/fluent-bit.yaml"
+	sysrc mdci_fluent_bit_env_file="/usr/local/etc/fluent-bit.env"
 
 	sysrc node_exporter_enable="${NODE_EXPORTER_ENABLE:-YES}"
 	sysrc node_exporter_listen_address="127.0.0.1:9100"
@@ -68,7 +68,7 @@ installFreeBSD() {
 	fi
 
 	service node_exporter restart
-	service ndm-fluent-bit restart
+	service mdci-fluent-bit restart
 }
 
 installLinux() {

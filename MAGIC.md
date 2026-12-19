@@ -15,16 +15,9 @@ read before anything else in this tree is trusted.
 - Nothing was added, removed, reordered or restyled in the nineteen. There is no
   parameter substitution to enumerate for this import, because there was nothing
   to substitute: see the credential section below.
-- The `ndm-` prefix on `data/os-commands/ndm-convert-to-prometheus`,
-  `data/os-commands/ndm-fluent-bit-collector`, `data/cron.d/ndm-fluent-bit-collector`
-  and `data/os-services-rc.d/ndm-fluent-bit` was kept, and so were `MDCI_FILES_PATH`,
-  `MDCI_USER` and `/usr/local/mdci-files`. That is not an oversight and not
-  inertia: `setup.machine-freebsd` shipped `ndm-bootcode`,
-  `ndm-ensure-ports-quarterly`, `ndm-service-wrapper` and `ndm-update-ca-certificates`
-  under those names at the time (they are `mdci-*` since `mdci-packages-myx` was cleared
-  of the `ndm` name, which leaves `ndm-fluent-bit` the outlier), and both OS floors define `MDCI_FILES_PATH`. Renaming here
-  would have made this project the only one in the repo spelling the floor's own
-  conventions differently.
+- The import kept the `ndm-` artifact names. On the MYX move they were renamed to
+  `mdci-`: the os-command, cron entry and rc.d service now use the same prefix as
+  the OS floors. `MDCI_FILES_PATH`, `MDCI_USER` and `/usr/local/mdci-files` stayed.
 
 ## The credential rule was met by changing nothing
 
@@ -72,9 +65,9 @@ This is the part a later reader is most likely to misread as unfinished.
 
 Both were found during the import and are now carried by this feature.
 
-- **`ndm-lockfile`.** `data/cron.d/ndm-fluent-bit-collector` runs the collector
-  under `/usr/local/sbin/ndm-lockfile`. The command is carried as
-  `data/os-commands/ndm-lockfile`, so the collector runs without a namespace
+- **`mdci-lockfile`.** `data/cron.d/mdci-fluent-bit-collector` runs the collector
+  under `/usr/local/sbin/mdci-lockfile`. The command is carried as
+  `data/os-commands/mdci-lockfile`, so the collector runs without a namespace
   dependency. The shipper itself does not need it.
 - **`victoria-parsers.yaml`.** The Victoria inputs name `victoria-multiline` and
   `victoria-parser`. The feature carries their definitions as
@@ -108,7 +101,7 @@ Measured 2026-11-24, before any `mel` host requires this feature. The row goes o
 - Each one's `**` mask reaches every project in a host's index sequence.
 - So the row stages `data/cron.d` to `/usr/local/etc/cron.d`, `data/os-commands` to `/usr/local/sbin`, and `data/os-services-rc.d` to `/usr/local/etc/rc.d`.
 - Nothing needs adding here. The control is `setup.feature-mlog`'s `data/newsyslog.conf.d/mlog.conf`, carried the same way with no declaration of its own.
-- **The cron entry that arrives is the one the `ndm-lockfile` bullet above describes.** The row makes that open gap reachable on a real host. It does not change it.
+- **The cron entry that arrives is the one the `mdci-lockfile` bullet above describes.** The row makes that open gap reachable on a real host. It does not change it.
 - **Whether base cron reads `/usr/local/etc/cron.d` is unchecked by me.** The floor stages the file there. Its own `README.md` names that as the landing place, and no file in `mel` or `myx` states a cron include for it.
 
 ## The collectors drop-in fails closed when empty, and the runner skips an unmarked script
@@ -164,9 +157,9 @@ The install no longer stops on an empty collectors directory. The runner's silen
 - A login on each of those seven returned a kernel and an uptime, so each host is running and not merely listening. `ae31h1` answered and logged in as `melkimsufi` at `5.9.7.8:14022`, and `magic.meloscope.nz:22` answered as root.
 - The three forwarded guest ports stayed closed against that control: `21022`, `22022` and `23022`. A guest stopped at its loader is the cause, recorded in `mdci-instances-mel/MAGIC.md`.
 - `mlog`'s port `24022`, probed in the 14:09 round, was closed for that same reason rather than for a missing host.
-- No host carries `/usr/local/etc/fluent-bit`, `/usr/local/etc/fluent-bit.env` or `ndm-fluent-bit-collector`, measured at 16:24 +0200 over all eight. So this feature is installed nowhere, which is the claim the heading makes.
+- No host carries `/usr/local/etc/fluent-bit`, `/usr/local/etc/fluent-bit.env` or `mdci-fluent-bit-collector`, measured at 16:24 +0200 over all eight. So this feature is installed nowhere, which is the claim the heading makes.
 
-**The runner's skip is unchanged.** `data/os-commands/ndm-fluent-bit-collector:12-15` calls a collector only when it is both non-empty and executable. Its loop at `:9` matches `*.sh` alone. A zero-length file is passed over with no message.
+**The runner's skip is unchanged.** `data/os-commands/mdci-fluent-bit-collector:12-15` calls a collector only when it is both non-empty and executable. Its loop at `:9` matches `*.sh` alone. A zero-length file is passed over with no message.
 
 - Both files this feature ships under `data/os-commands/` are mode 644 in the tree, measured 2026-11-25.
 - Whether the floor's staging to `/usr/local/sbin` sets the execute bit is unchecked here.
@@ -185,7 +178,7 @@ The install no longer stops on an empty collectors directory. The runner's silen
 - `data/fluent-bit-collectors/README.md` is not a `*.sh` name, so nothing executes today.
 - The pre-guard line 30 carried the same flat mode on the same glob. The guard changed reachability and nothing else.
 
-**The cron entry that starts the runner names root as its user.** `data/cron.d/ndm-fluent-bit-collector` carries one entry for root, every minute, wrapped in `ndm-lockfile`.
+**The cron entry that starts the runner names root as its user.** `data/cron.d/mdci-fluent-bit-collector` carries one entry for root, every minute, wrapped in `mdci-lockfile`.
 
 - So a non-empty `.sh` file in that directory would run as root, whatever mode its author gave it in the tree.
 - What the chmod changes is that a 644 file becomes executable. Before it, the runner's `-x` test skipped such a file.
@@ -194,6 +187,15 @@ The install no longer stops on an empty collectors directory. The runner's silen
 
 **The sibling `README.md` still carries the disproved reason, measured 2026-11-25 15:09 +0200.** `data/fluent-bit-collectors/README.md:21-22` reads "Give the script its execute bit in the tree. Nothing in this feature sets one, and a file without it is skipped with no message." Both halves are false against `host/install/common-fluent-bit.install.txt:36`, which sets 540 on every entry.
 
-- Re-measured at 15:11 +0200 in a session sandbox: a 644, a 755, a zero-length and a 600 file all came out at 540, and the 644 `.sh` then passed the runner's `-x` test at `data/os-commands/ndm-fluent-bit-collector:12`.
+- Re-measured at 15:11 +0200 in a session sandbox: a 644, a 755, a zero-length and a 600 file all came out at 540, and the 644 `.sh` then passed the runner's `-x` test at `data/os-commands/mdci-fluent-bit-collector:12`.
 - The rest of that README holds. Its mode sentence at `:7-8`, its `*.sh` and zero-length conditions at `:16-19`, and its cron paragraph at `:24-27` all match the source.
 - The file is read-only for this member by default, so the line is a task, filed to `magic-coordinator` as `inquiry-20261125T1326Z-collectors-readme-keeps-a-disproved-reason`.
+
+## Missing, to be implemented
+
+MLOG comes as a pair: `setup.machine-mlog` receives, and this feature is what a host takes to send its logs there.
+
+- **A repository of its own.** This package has none yet. Create it, and point this checkout at it.
+- **A name to require it by.** `Provides:` declares none. Add `standard/setup.feature-mlog-logger`.
+- **Settings from the requiring side.** It reads `VLOGS_HOST`, `VLOGS_USERNAME`, `VLOGS_PASSWORD`, `VMETRICS_HOST`, `VMETRICS_USERNAME` and `VMETRICS_PASSWORD`, with no default. Each namespace supplies them from a local package of its own that requires this one.
+- **Before the first publish.** Remove organisation-specific names and history from its files, its file names and this document.

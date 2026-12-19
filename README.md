@@ -74,7 +74,7 @@ decided on its own.
 
 ## What it carries
 
-- `data/os-commands/ndm-lockfile` — the cron entry's lock wrapper, carried here so
+- `data/os-commands/mdci-lockfile` — the cron entry's lock wrapper, carried here so
   the collector runs without a namespace dependency.
 - `data/fluent-bit-parsers/victoria-parsers.yaml` — the `victoria-multiline` and
   `victoria-parser` parsers used by the shipped Victoria inputs.
