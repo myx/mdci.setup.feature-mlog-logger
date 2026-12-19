@@ -1,0 +1,6 @@
+parsers:
+  - name: rfc3164
+    format: regex
+    regex: '^(?<date>[A-Z][a-z]{2}\s+\d+\s+\d{2}:\d{2}:\d{2})\s+(?<log_host>[^ ]+)\s+(?<facility>[a-zA-Z0-9_\/\.\-]+)(?:\[(?<pid>[0-9]+)\])?:\s+(?<message>.*)$'
+    time_key: date
+    time_format: '%b %d %H:%M:%S'

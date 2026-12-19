@@ -1,0 +1,4 @@
+SHELL=/bin/sh
+PATH=/sbin:/bin:/usr/sbin:/usr/bin:/usr/local/sbin:/usr/local/bin
+
+*/1 * * * * root /usr/local/sbin/ndm-lockfile ndm-fluent-bit-collector-cron ndm-fluent-bit-collector > /tmp/ndm-fluent-bit-collector-cron.log 2>&1

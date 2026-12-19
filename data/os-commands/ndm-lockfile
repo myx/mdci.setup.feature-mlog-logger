@@ -1,0 +1,24 @@
+#!/bin/sh
+
+LOCKNAME="$1"
+shift
+if [ -z "${LOCKNAME}" ]; then
+	echo "ERROR: first argument should be a name"
+fi
+if [ -z "$1" ]; then
+	echo "ERROR: second argument should be a command"
+fi
+LOCKFILE_TIMEOUT="${LOCKFILE_TIMEOUT:-0}"
+
+case "$(uname -s)" in
+	FreeBSD)
+		/usr/bin/lockf -t "${LOCKFILE_TIMEOUT}" "/tmp/ndm-lockfile-${LOCKNAME}" "$@"
+	;;
+	Linux)
+		/usr/bin/flock -w "${LOCKFILE_TIMEOUT}" --conflict-exit-code 75 "/tmp/ndm-lockfile-${LOCKNAME}" "$@"
+	;;
+	*)
+		echo "ERROR: Unknown OS: $0 '$(uname -s)' {FreeBSD/Linux expected}" >&2
+		exit 1
+	;;
+esac

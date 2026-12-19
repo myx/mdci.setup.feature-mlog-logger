@@ -1,0 +1,7 @@
+pipeline:
+  inputs:
+    - name: prometheus_textfile
+      tag: metrics.local_files
+      path: /var/tmp/fluentbit_metrics/*.prom
+      scrape_interval: 15s
+      threaded: true
