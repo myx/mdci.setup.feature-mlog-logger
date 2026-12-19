@@ -65,8 +65,8 @@ This is the part a later reader is most likely to misread as unfinished.
   `mel` already holds the same shape on purpose — `VLOGS_DOMAIN` survives
   un-renamed inside `setup.feature-mlog`'s own install fragment, recorded there as
   deliberate.
-- Whether the shipper side should be renamed too is an open question for the
-  human-owner. It was not decided here, in either direction.
+- The shipper role is now named `setup.feature-mlog-logger`; the `VLOGS_*`
+  variable names remain as they were.
 
 ## Two prerequisites this feature carries
 
