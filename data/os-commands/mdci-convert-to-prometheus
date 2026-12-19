@@ -3,7 +3,7 @@
 
 
 # Configuration paths
-OUTPUT_DIR="/var/tmp/fluentbit_metrics"
+OUTPUT_DIR="${OUTPUT_DIR:-/var/tmp/fluentbit_metrics}"
 
 if [ -z "$1" ]; then
     echo "ERROR: first arg should be job name!" >&2
@@ -21,6 +21,7 @@ if [ -t 0 ]; then
     exit 1
 fi
 
+mkdir -p "$OUTPUT_DIR"
 cat - | awk -v prefix="$PREFIX" -v app_job="$APP_JOB" -F'"' '
   /:/ {
     # Extract raw key and value string boundaries
@@ -45,7 +46,7 @@ cat - | awk -v prefix="$PREFIX" -v app_job="$APP_JOB" -F'"' '
     for (i = 1; i <= n-2; i++) {
         base_name = (base_name == "") ? parts[i] : base_name "_" parts[i];
     }
-    if (base_name == "") { base_name = parts; }
+    if (base_name == "") { base_name = parts[1]; }
 
     # Sanitize key metadata formatting patterns
     gsub(/[^a-zA-Z0-9_]/, "_", base_name);
@@ -91,7 +92,8 @@ cat - | awk -v prefix="$PREFIX" -v app_job="$APP_JOB" -F'"' '
         print m "{job=\"" app_job "\"} " metric_val[m] "\n";
     }
   }
-' > "$TMP_PROM"
+' > "$TMP_PROM" || { rm -f "$TMP_PROM" ; exit 1 ; }
+
 
 mkdir -p "$OUTPUT_DIR"
 mv "$TMP_PROM" "$OUTPUT_PROM"

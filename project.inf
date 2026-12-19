@@ -1,6 +1,8 @@
 Name: setup.feature-mlog-logger
 Provides: \
-	image-install:exec-update-before:host/install/common-fluent-bit.install.txt \
+	standard/setup.feature-mlog-logger \
+	\
+	image-install:exec-update-before:host/install/common-mlog-logger.install.txt \
 	\
 	image-prepare:sync-source-files:.:data/fluent-bit-root:fluent-bit \
 	image-prepare:sync-source-files:**:data/fluent-bit-collectors:fluent-bit/collectors \

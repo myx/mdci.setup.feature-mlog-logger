@@ -1,0 +1,147 @@
+#!/usr/bin/env bash
+
+set -e
+
+
+mkdir -p /usr/local/etc
+[ -n "${VLOGS_HOST:-}" ] || echo "⚠️ mlog-logger: VLOGS_HOST is not set, logs are not sent until it is" >&2
+[ -n "${VMETRICS_HOST:-}" ] || echo "⚠️ mlog-logger: VMETRICS_HOST is not set, metrics are not sent until it is" >&2
+maskBefore="$( umask )"
+umask 077
+cat > /usr/local/etc/fluent-bit.env <<- EOF
+	SHORT_HOSTNAME="$(hostname -s)"
+	OS_NAME="$(uname -s)"
+	VMETRICS_HOST="${VMETRICS_HOST}"
+	VMETRICS_USERNAME="${VMETRICS_USERNAME}"
+	VMETRICS_PASSWORD="${VMETRICS_PASSWORD}"
+	VLOGS_HOST="${VLOGS_HOST}"
+	VLOGS_USERNAME="${VLOGS_USERNAME}"
+	VLOGS_PASSWORD="${VLOGS_PASSWORD}"
+EOF
+chmod 440 /usr/local/etc/fluent-bit.env
+umask "$maskBefore"
+
+mkdir -p \
+	/usr/local/etc/fluent-bit/conf.d/inputs \
+	/usr/local/etc/fluent-bit/conf.d/outputs \
+	/usr/local/etc/fluent-bit/collectors \
+	/var/tmp/fluentbit_metrics \
+	/var/tmp/fluent-bit-state
+
+touch /var/tmp/fluentbit_metrics/init.prom
+
+rsync -rlpgoDzivtO --delete --delete-excluded --chmod=ug+rwX,o-rw "${MDCI_FILES_PATH}/fluent-bit/" "/usr/local/etc/fluent-bit/"
+chown -R root /usr/local/etc/fluent-bit/collectors
+collectors_dir=/usr/local/etc/fluent-bit/collectors
+collectors_present=
+for collector_path in "$collectors_dir"/*; do
+	if [ -e "$collector_path" ]; then collectors_present=yes; break; fi
+done
+if [ -n "$collectors_present" ]; then
+	chmod -R 540 "$collectors_dir"/*
+else
+	echo "No collectors to make unreadable under $collectors_dir" >&2
+fi
+
+
+#-----------------------
+
+
+installFreeBSD() {
+	pkg install -y fluent-bit node_exporter
+
+	service fluent-bit onestop || true
+	sysrc -xi fluent_bit_enable fluent_bit_user fluent_bit_group fluent_bit_config fluent_bit_env_file fluent_bit_env || true
+
+	## one shipper on the host: any other fluent-bit service and collector schedule goes
+	for rcFile in /usr/local/etc/rc.d/*fluent*bit ; do
+		rcName="${rcFile##*/}"
+		[ -f "$rcFile" ] && [ "$rcName" != mdci-fluent-bit ] || continue
+		service "$rcName" onestop || true
+		sysrc -xi "$( echo "$rcName" | tr - _ )_enable" || true
+	done
+	for cronFile in /usr/local/etc/cron.d/*-fluent-bit-collector ; do
+		[ "${cronFile##*/}" = mdci-fluent-bit-collector ] || rm -f -- "$cronFile"
+	done
+	## end of one shipper
+
+	sysrc mdci_fluent_bit_enable="${FLUENTBIT_ENABLE:-YES}"
+	sysrc mdci_fluent_bit_user="root"
+	sysrc mdci_fluent_bit_group="wheel"
+	sysrc mdci_fluent_bit_config="/usr/local/etc/fluent-bit/fluent-bit.yaml"
+	sysrc mdci_fluent_bit_env_file="/usr/local/etc/fluent-bit.env"
+
+	sysrc node_exporter_enable="${NODE_EXPORTER_ENABLE:-YES}"
+	sysrc node_exporter_listen_address="127.0.0.1:9100"
+	sysrc node_exporter_args="--collector.devstat --collector.ntp" # --web.disable-exporter-metrics
+
+	if [ ! -z "$MDCI_USER" ] && id "$MDCI_USER" >/dev/null 2>&1; then
+		echo "Allow $MDCI_USER user passwordless fluent-bit restart"  >&2
+		cat > "/usr/local/etc/sudoers.d/$MDCI_USER-fluent-bit" <<- EOF
+			%$MDCI_USER ALL= NOPASSWD: /usr/sbin/service mdci-fluent-bit restart
+		EOF
+		chown -R :$MDCI_USER /usr/local/etc/fluent-bit
+		chmod -R g+rw /usr/local/etc/fluent-bit
+	fi
+
+	[ "${NODE_EXPORTER_ENABLE:-YES}" = NO ] || service node_exporter restart
+	[ "${FLUENTBIT_ENABLE:-YES}" = NO ] || service mdci-fluent-bit restart
+}
+
+installLinux() {
+	if [ ! -s /usr/share/keyrings/fluentbit-keyring.gpg ]; then
+		sh -c 'curl https://packages.fluentbit.io/fluentbit.key | gpg --dearmor > /usr/share/keyrings/fluentbit-keyring.gpg'
+	fi
+	codename=$(grep -oP '(?<=VERSION_CODENAME=).*' /etc/os-release 2>/dev/null || lsb_release -cs 2>/dev/null)
+	echo "deb [signed-by=/usr/share/keyrings/fluentbit-keyring.gpg] https://packages.fluentbit.io/ubuntu/$codename $codename main" | sudo tee /etc/apt/sources.list.d/fluent-bit.list
+	apt-get update
+	DEBIAN_FRONTEND=noninteractive apt-get install --no-install-recommends -y fluent-bit
+
+	mkdir -p /etc/systemd/system/fluent-bit.service.d
+	cat <<- 'EOF' | sed 's/^[[:space:]]*//' > /etc/systemd/system/fluent-bit.service.d/override.conf
+		[Service]
+		EnvironmentFile=-/usr/local/etc/fluent-bit.env
+		ExecStart=
+		ExecStart=/opt/fluent-bit/bin/fluent-bit -c /usr/local/etc/fluent-bit/fluent-bit.yaml
+	EOF
+
+	systemctl daemon-reload
+	systemctl enable fluent-bit
+
+	if [ ! -z "$MDCI_USER" ] && id "$MDCI_USER" >/dev/null 2>&1; then
+		echo "Allow $MDCI_USER user passwordless fluent-bit restart"  >&2
+		cat > "/etc/sudoers.d/$MDCI_USER-fluent-bit" <<- EOF
+			%$MDCI_USER ALL= NOPASSWD: /usr/sbin/service fluent-bit restart
+		EOF
+		chown -R :$MDCI_USER /usr/local/etc/fluent-bit
+		chmod -R g+rw /usr/local/etc/fluent-bit
+	fi
+
+	service fluent-bit restart
+	service fluent-bit start
+}
+
+#----------------------------
+
+PLATFORM="$(uname -s)"
+case "${PLATFORM}" in
+	FreeBSD)
+		echo "Using: freebsd"
+		installFreeBSD
+		;;
+	Linux)
+		if [ -z "$FETCH" -a ! -z "$(which apt || true)" ] ; then
+			echo "Using: linux + apt"
+			installLinux
+		else
+			if [ -z "$FETCH" ] ; then
+				echo "ERROR: Unknown Linux: $0 '`uname -a`' {'apt' is expected}" >&2
+				exit 1
+			fi
+		fi
+		;;
+	*)
+		echo "ERROR: Unknown OS: $0 '`uname -s`' {FreeBSD/Linux expected}" >&2
+		echo "  Can't choose OS for you. If you wish to forcefully " >&2
+		exit 1
+esac

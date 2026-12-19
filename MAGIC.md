@@ -195,7 +195,6 @@ The install no longer stops on an empty collectors directory. The runner's silen
 
 MLOG comes as a pair: `setup.machine-mlog` receives, and this feature is what a host takes to send its logs there.
 
-- **A repository of its own.** This package has none yet. Create it, and point this checkout at it.
-- **A name to require it by.** `Provides:` declares none. Add `standard/setup.feature-mlog-logger`.
 - **Settings from the requiring side.** It reads `VLOGS_HOST`, `VLOGS_USERNAME`, `VLOGS_PASSWORD`, `VMETRICS_HOST`, `VMETRICS_USERNAME` and `VMETRICS_PASSWORD`, with no default. Each namespace supplies them from a local package of its own that requires this one.
-- **Before the first publish.** Remove organisation-specific names and history from its files, its file names and this document.
+- **A live run.** The install has not run on a host since it was imported.
+- **Public history.** This repository is readable without a login. Remove organisation-specific names and history from its files and this document.
