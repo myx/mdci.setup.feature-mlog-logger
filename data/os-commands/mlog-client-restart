@@ -1,0 +1,28 @@
+#!/bin/sh
+## Restart the local MLOG shipper service.
+set -u
+PATH=/sbin:/bin:/usr/sbin:/usr/bin:/usr/local/sbin:/usr/local/bin ; export PATH
+[ -z "${LC_ALL:-}" ] || { LANG="$LC_ALL" ; export LANG ; unset LC_ALL ; } ; LC_COLLATE=C ; export LC_COLLATE
+
+case "$(uname -s)" in
+	FreeBSD)
+		if service mdci-fluent-bit restart ; then
+			printf 'ok   service mdci-fluent-bit\n'
+		else
+			printf 'FAIL service mdci-fluent-bit\n'
+			exit 1
+		fi
+	;;
+	Linux)
+		if systemctl restart fluent-bit ; then
+			printf 'ok   service fluent-bit\n'
+		else
+			printf 'FAIL service fluent-bit\n'
+			exit 1
+		fi
+	;;
+	*)
+		printf 'FAIL unsupported OS %s\n' "$(uname -s)"
+		exit 1
+	;;
+esac

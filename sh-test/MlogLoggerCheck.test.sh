@@ -30,6 +30,10 @@ check "the service script parses" 'sh -n "$packageRoot"/data/os-services-rc.d/*f
 for commandFile in "$packageRoot"/data/os-commands/* ; do
 	check "${commandFile##*/} parses" "bash -n '$commandFile'"
 done
+check "client status is shipped" '[ -x "$packageRoot/data/os-commands/mlog-client-status" ]'
+check "client restart is shipped" '[ -x "$packageRoot/data/os-commands/mlog-client-restart" ]'
+check "client status checks the shipper service" 'grep -q "mdci-fluent-bit" "$packageRoot/data/os-commands/mlog-client-status" && grep -q "systemctl is-active --quiet" "$packageRoot/data/os-commands/mlog-client-status"'
+check "client status checks the installed environment" 'grep -q "VLOGS_HOST" "$packageRoot/data/os-commands/mlog-client-status" && grep -q "VMETRICS_HOST" "$packageRoot/data/os-commands/mlog-client-status"'
 for scheduledCommand in $( grep -ohE '/usr/local/sbin/[A-Za-z0-9._-]+' "$packageRoot"/data/cron.d/* ) ; do
 	check "cron runs a shipped command: ${scheduledCommand##*/}" "[ -f '$packageRoot/data/os-commands/${scheduledCommand##*/}' ]"
 done

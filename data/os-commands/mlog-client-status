@@ -1,0 +1,74 @@
+#!/bin/sh
+## Report the local MLOG shipper state.
+set -u
+PATH=/sbin:/bin:/usr/sbin:/usr/bin:/usr/local/sbin:/usr/local/bin ; export PATH
+[ -z "${LC_ALL:-}" ] || { LANG="$LC_ALL" ; export LANG ; unset LC_ALL ; } ; LC_COLLATE=C ; export LC_COLLATE
+
+configFile=/usr/local/etc/fluent-bit/fluent-bit.yaml
+envFile=/usr/local/etc/fluent-bit.env
+storagePath=/var/tmp/fluent-bit-storage
+status=0
+
+case "$(uname -s)" in
+	FreeBSD)
+		serviceName=mdci-fluent-bit
+		logFile=/var/log/fluent_bit/fluent_bit.log
+		if service "$serviceName" status > /dev/null 2>&1 ; then
+			printf 'ok   service %s\n' "$serviceName"
+		else
+			printf 'FAIL service %s\n' "$serviceName"
+			status=1
+		fi
+		if [ -r "$logFile" ] ; then
+			printf 'info log %s\n' "$logFile"
+			tail -n 200 "$logFile" | grep -iE 'error|warn|fail' | tail -n 20
+		fi
+	;;
+	Linux)
+		serviceName=fluent-bit
+		if systemctl is-active --quiet "$serviceName" 2> /dev/null ; then
+			printf 'ok   service %s\n' "$serviceName"
+		else
+			printf 'FAIL service %s\n' "$serviceName"
+			status=1
+		fi
+		if command -v journalctl > /dev/null 2>&1 ; then
+			journalctl -u "$serviceName" -n 200 --no-pager 2> /dev/null | grep -iE 'error|warn|fail' | tail -n 20
+		fi
+	;;
+	*)
+		printf 'FAIL unsupported OS %s\n' "$(uname -s)"
+		status=1
+	;;
+esac
+
+if [ -f "$configFile" ] ; then
+	printf 'ok   config %s\n' "$configFile"
+else
+	printf 'FAIL config %s\n' "$configFile"
+	status=1
+fi
+
+if [ -r "$envFile" ] ; then
+	printf 'ok   env %s\n' "$envFile"
+	for envName in VLOGS_HOST VMETRICS_HOST ; do
+		if grep -q "^${envName}=" "$envFile" ; then
+			printf 'ok   set %s\n' "$envName"
+		else
+			printf 'FAIL missing %s\n' "$envName"
+			status=1
+		fi
+	done
+else
+	printf 'FAIL env %s\n' "$envFile"
+	status=1
+fi
+
+if [ -d "$storagePath" ] ; then
+	printf 'info storage %s\n' "$storagePath"
+else
+	printf 'FAIL storage %s\n' "$storagePath"
+	status=1
+fi
+
+exit "$status"
