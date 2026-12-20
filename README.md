@@ -25,6 +25,15 @@ and the fourth is the one that matters to every other project in the tree:
   project that wants its logs shipped adds a `data/fluent-bit/` directory and
   nothing else; it declares no sync line of its own.
 
+## Commands
+
+The client instance carries two commands in `/usr/local/sbin`:
+
+- `mlog-client-status` — reports the local shipper service, configuration, credential-file presence, storage path and recent errors. It checks the `VLOGS_HOST` and `VMETRICS_HOST` names without printing their values.
+- `mlog-client-restart` — restarts the shipper service (`mdci-fluent-bit` on FreeBSD, `fluent-bit` on Ubuntu).
+
+The rig log commands live in `setup.machine-mlog`: they select clients, resolve the `VLOGS_HOST` from each selected client, and query the derived servers.
+
 ## The inputs that came with it
 
 Nine `ndm` projects carry a `data/fluent-bit` directory. Three of them have a
@@ -78,6 +87,8 @@ decided on its own.
   the collector runs without a namespace dependency.
 - `data/fluent-bit-parsers/victoria-parsers.yaml` — the `victoria-multiline` and
   `victoria-parser` parsers used by the shipped Victoria inputs.
+- `data/os-commands/mdci-convert-to-prometheus` — converts a Zabbix JSON metric sample
+  into Prometheus text for the collector.
 
 The `ndm` original's own `README.md` was one line reading
 `# common-agent-fluentbit`, a name the project does not carry. It was replaced by

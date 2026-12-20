@@ -198,3 +198,9 @@ MLOG comes as a pair: `setup.machine-mlog` receives, and this feature is what a 
 - **Settings from the requiring side.** It reads `VLOGS_HOST`, `VLOGS_USERNAME`, `VLOGS_PASSWORD`, `VMETRICS_HOST`, `VMETRICS_USERNAME` and `VMETRICS_PASSWORD`, with no default. Each namespace supplies them from a local package of its own that requires this one.
 - **A live run.** The install has not run on a host since it was imported.
 - **Public history.** This repository is readable without a login. Remove organisation-specific names and history from its files and this document.
+
+## Renamed install fragments
+
+Older entries here name fragments as they were then called.
+
+- `common-fluent-bit.install.txt` is now `common-mlog-logger.install.txt`.
